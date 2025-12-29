@@ -222,7 +222,7 @@
         </div>
         
         <div class="test-section">
-            <h2>💪 Teste de Estresse</h2>
+            <h2>💪 Teste de Estresse - Download</h2>
             <div class="stress-controls">
                 <div>
                     <label for="connections">Conexões Simultâneas:</label>
@@ -234,7 +234,7 @@
                 </div>
             </div>
             <div class="controls">
-                <button onclick="startStressTest()" id="stressBtn">Iniciar Estresse</button>
+                <button onclick="startStressTest()" id="stressBtn">Iniciar Estresse Download</button>
                 <button onclick="stopStressTest()" id="stopStressBtn" class="stop" style="display:none;">Parar Teste</button>
             </div>
             <div class="progress-bar">
@@ -257,11 +257,57 @@
             </div>
             <div class="active-connections" id="activeConnections" style="display:none;"></div>
         </div>
+        
+        <div class="test-section">
+            <h2>⬆️ Teste de Estresse - Upload</h2>
+            <div class="stress-controls">
+                <div>
+                    <label for="uploadConnections">Conexões Simultâneas:</label>
+                    <input type="number" id="uploadConnections" min="1" max="10" value="3">
+                </div>
+                <div>
+                    <label for="uploadDuration">Duração (segundos):</label>
+                    <input type="number" id="uploadDuration" min="5" max="120" value="20">
+                </div>
+            </div>
+            <div class="controls">
+                <button onclick="startUploadStressTest()" id="uploadStressBtn">Iniciar Estresse Upload</button>
+                <button onclick="stopUploadStressTest()" id="stopUploadStressBtn" class="stop" style="display:none;">Parar Teste</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="uploadStressProgress"></div>
+            </div>
+            <div class="status" id="uploadStressStatus">Configure e clique em "Iniciar Estresse"</div>
+            <div class="result" id="uploadStressResult" style="display:none;">
+                <div class="result-item">
+                    <span class="result-label">Velocidade Média</span>
+                    <span class="result-value" id="uploadAvgSpeed">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Velocidade Pico</span>
+                    <span class="result-value" id="uploadPeakSpeed">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Total Enviado</span>
+                    <span class="result-value" id="uploadTotalData">--</span>
+                </div>
+            </div>
+            <div class="active-connections" id="uploadActiveConnections" style="display:none;"></div>
+        </div>
     </div>
 
     <script>
         let stressTestRunning = false;
         let stressTestData = {
+            speeds: [],
+            totalBytes: 0,
+            peakSpeed: 0,
+            speedHistory: []
+        };
+
+        // Variáveis para o teste de Upload
+        let uploadStressTestRunning = false;
+        let uploadStressTestData = {
             speeds: [],
             totalBytes: 0,
             peakSpeed: 0,
@@ -499,6 +545,173 @@
                     (avgSpeed > 50 ? 'good' : avgSpeed > 25 ? 'medium' : 'bad');
                 peakSpeedEl.className = 'result-value ' + 
                     (peakSpeed > 75 ? 'good' : peakSpeed > 40 ? 'medium' : 'bad');
+                
+                result.style.display = 'block';
+            }, 500);
+        }
+
+        async function startUploadStressTest() {
+            const connections = parseInt(document.getElementById('uploadConnections').value);
+            const duration = parseInt(document.getElementById('uploadDuration').value);
+            const btn = document.getElementById('uploadStressBtn');
+            const stopBtn = document.getElementById('stopUploadStressBtn');
+            const progress = document.getElementById('uploadStressProgress');
+            const status = document.getElementById('uploadStressStatus');
+            const result = document.getElementById('uploadStressResult');
+            const activeConns = document.getElementById('uploadActiveConnections');
+            
+            uploadStressTestRunning = true;
+            uploadStressTestData = {
+                speeds: [],
+                totalBytes: 0,
+                peakSpeed: 0,
+                speedHistory: []
+            };
+            
+            btn.style.display = 'none';
+            stopBtn.style.display = 'block';
+            result.style.display = 'none';
+            activeConns.style.display = 'block';
+            activeConns.innerHTML = '';
+            progress.style.width = '0%';
+            status.textContent = 'Iniciando uploads...';
+            
+            const startTime = Date.now();
+            
+            // Criar dados para upload (1MB de lixo)
+            const chunkSize = 1024 * 1024; // 1MB
+            const data = new Uint8Array(chunkSize);
+            for(let i=0; i<chunkSize; i++) data[i] = Math.floor(Math.random() * 255);
+            const blob = new Blob([data], { type: 'text/plain' });
+
+            // Criar múltiplas conexões
+            const uploads = [];
+            for (let i = 0; i < connections; i++) {
+                uploads.push(uploadStream(i, activeConns, blob, chunkSize));
+            }
+            
+            // Atualizar progresso
+            const progressInterval = setInterval(() => {
+                if (!uploadStressTestRunning) {
+                    clearInterval(progressInterval);
+                    return;
+                }
+                
+                const elapsed = Date.now() - startTime;
+                const progressPercent = Math.min((elapsed / (duration * 1000)) * 100, 100);
+                progress.style.width = `${progressPercent}%`;
+                
+                const currentSpeed = uploadStressTestData.speeds.filter(s => s > 0).reduce((a, b) => a + b, 0);
+                uploadStressTestData.speedHistory.push(currentSpeed);
+                
+                status.textContent = `Teste em andamento... ${currentSpeed.toFixed(2)} Mbps | ${(uploadStressTestData.totalBytes / 1024 / 1024).toFixed(2)} MB enviados`;
+                
+                if (elapsed >= duration * 1000) {
+                    stopUploadStressTest();
+                }
+            }, 200);
+            
+            // Aguardar duração
+            setTimeout(() => {
+                if (uploadStressTestRunning) {
+                    stopUploadStressTest();
+                }
+            }, duration * 1000);
+        }
+
+        async function uploadStream(id, container, dataBlob, sizeBytes) {
+            const connDiv = document.createElement('div');
+            connDiv.className = 'connection-item';
+            connDiv.id = `up-conn-${id}`;
+            container.appendChild(connDiv);
+            
+            while (uploadStressTestRunning) {
+                try {
+                    const url = 'https://speed.cloudflare.com/__up';
+                    
+                    const start = performance.now();
+                    
+                    // Nota: Fetch não fornece progresso de upload nativamente da mesma forma que download streams.
+                    // Calculamos a velocidade baseada no tempo total da requisição.
+                    await Promise.race([
+                        fetch(url, {
+                            method: 'POST',
+                            body: dataBlob,
+                            mode: 'cors'
+                        }),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
+                    ]);
+                    
+                    const duration = (performance.now() - start) / 1000; // segundos
+                    
+                    if (duration > 0) {
+                        const speedMbps = (sizeBytes * 8) / (duration * 1000000);
+                        
+                        // Atualizar dados globais
+                        uploadStressTestData.totalBytes += sizeBytes;
+                        uploadStressTestData.speeds[id] = speedMbps;
+                        
+                        // Atualizar pico
+                        const totalSpeed = uploadStressTestData.speeds.reduce((a, b) => a + b, 0);
+                        if (totalSpeed > uploadStressTestData.peakSpeed) {
+                            uploadStressTestData.peakSpeed = totalSpeed;
+                        }
+                        
+                        connDiv.textContent = `Upload ${id + 1}: ${speedMbps.toFixed(2)} Mbps`;
+                    }
+                    
+                } catch (e) {
+                    if (uploadStressTestRunning) {
+                        // console.log(`Erro/Timeout no upload ${id}...`, e);
+                        // Pequena pausa antes de tentar novamente para não travar o browser em caso de falha imediata
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                    }
+                }
+            }
+            
+            connDiv.remove();
+        }
+
+        function stopUploadStressTest() {
+            if (!uploadStressTestRunning) return;
+            
+            uploadStressTestRunning = false;
+            
+            const btn = document.getElementById('uploadStressBtn');
+            const stopBtn = document.getElementById('stopUploadStressBtn');
+            const status = document.getElementById('uploadStressStatus');
+            const progress = document.getElementById('uploadStressProgress');
+            const result = document.getElementById('uploadStressResult');
+            const activeConns = document.getElementById('uploadActiveConnections');
+            
+            btn.style.display = 'block';
+            stopBtn.style.display = 'none';
+            progress.style.width = '100%';
+            status.textContent = 'Teste de Upload finalizado!';
+            
+            setTimeout(() => {
+                activeConns.style.display = 'none';
+                
+                // Calcular médias
+                const avgSpeed = uploadStressTestData.speedHistory.length > 0 ? 
+                    uploadStressTestData.speedHistory.reduce((a, b) => a + b, 0) / uploadStressTestData.speedHistory.length : 0;
+                const peakSpeed = uploadStressTestData.peakSpeed || Math.max(...uploadStressTestData.speedHistory, 0);
+                const totalMB = uploadStressTestData.totalBytes / 1024 / 1024;
+                
+                // Mostrar resultados
+                const avgSpeedEl = document.getElementById('uploadAvgSpeed');
+                const peakSpeedEl = document.getElementById('uploadPeakSpeed');
+                const totalDataEl = document.getElementById('uploadTotalData');
+                
+                avgSpeedEl.textContent = `${avgSpeed.toFixed(2)} Mbps`;
+                peakSpeedEl.textContent = `${peakSpeed.toFixed(2)} Mbps`;
+                totalDataEl.textContent = `${totalMB.toFixed(2)} MB`;
+                
+                // Colorir resultados
+                avgSpeedEl.className = 'result-value ' + 
+                    (avgSpeed > 10 ? 'good' : avgSpeed > 5 ? 'medium' : 'bad');
+                peakSpeedEl.className = 'result-value ' + 
+                    (peakSpeed > 15 ? 'good' : peakSpeed > 8 ? 'medium' : 'bad');
                 
                 result.style.display = 'block';
             }, 500);
