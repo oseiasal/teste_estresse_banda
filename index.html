@@ -264,7 +264,8 @@
         let stressTestData = {
             speeds: [],
             totalBytes: 0,
-            peakSpeed: 0
+            peakSpeed: 0,
+            speedHistory: []
         };
         
         async function startSpeedTest() {
@@ -347,7 +348,8 @@
             stressTestData = {
                 speeds: [],
                 totalBytes: 0,
-                peakSpeed: 0
+                peakSpeed: 0,
+                speedHistory: []
             };
             
             btn.style.display = 'none';
@@ -356,9 +358,9 @@
             activeConns.style.display = 'block';
             activeConns.innerHTML = '';
             progress.style.width = '0%';
+            status.textContent = 'Iniciando conexões...';
             
             const startTime = Date.now();
-            const endTime = startTime + (duration * 1000);
             
             // Criar múltiplas conexões
             const downloads = [];
@@ -377,7 +379,8 @@
                 const progressPercent = Math.min((elapsed / (duration * 1000)) * 100, 100);
                 progress.style.width = `${progressPercent}%`;
                 
-                const currentSpeed = stressTestData.speeds.reduce((a, b) => a + b, 0);
+                const currentSpeed = stressTestData.speeds.filter(s => s > 0).reduce((a, b) => a + b, 0);
+                stressTestData.speedHistory.push(currentSpeed);
                 
                 status.textContent = `Teste em andamento... ${currentSpeed.toFixed(2)} Mbps | ${(stressTestData.totalBytes / 1024 / 1024).toFixed(2)} MB transferidos`;
                 
@@ -387,11 +390,11 @@
             }, 200);
             
             // Aguardar duração
-            await new Promise(resolve => setTimeout(resolve, duration * 1000));
-            
-            if (stressTestRunning) {
-                stopStressTest();
-            }
+            setTimeout(() => {
+                if (stressTestRunning) {
+                    stopStressTest();
+                }
+            }, duration * 1000);
         }
         
         async function downloadStream(id, container) {
@@ -409,10 +412,12 @@
                     const url = `https://speed.cloudflare.com/__down?bytes=${size}`;
                     
                     const start = performance.now();
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 10000);
                     
-                    const response = await fetch(url, { signal: controller.signal });
+                    const response = await Promise.race([
+                        fetch(url),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
+                    ]);
+                    
                     const reader = response.body.getReader();
                     let receivedBytes = 0;
                     
@@ -442,8 +447,6 @@
                         }
                     }
                     
-                    clearTimeout(timeoutId);
-                    
                 } catch (e) {
                     if (stressTestRunning) {
                         console.log(`Reconectando conexão ${id}...`);
@@ -469,31 +472,36 @@
             
             btn.style.display = 'block';
             stopBtn.style.display = 'none';
-            activeConns.style.display = 'none';
             progress.style.width = '100%';
             status.textContent = 'Teste finalizado!';
             
-            // Calcular médias
-            const avgSpeed = stressTestData.speeds.reduce((a, b) => a + b, 0);
-            const peakSpeed = stressTestData.peakSpeed;
-            const totalMB = stressTestData.totalBytes / 1024 / 1024;
-            
-            // Mostrar resultados
-            const avgSpeedEl = document.getElementById('avgSpeed');
-            const peakSpeedEl = document.getElementById('peakSpeed');
-            const totalDataEl = document.getElementById('totalData');
-            
-            avgSpeedEl.textContent = `${avgSpeed.toFixed(2)} Mbps`;
-            peakSpeedEl.textContent = `${peakSpeed.toFixed(2)} Mbps`;
-            totalDataEl.textContent = `${totalMB.toFixed(2)} MB`;
-            
-            // Colorir resultados
-            avgSpeedEl.className = 'result-value ' + 
-                (avgSpeed > 50 ? 'good' : avgSpeed > 25 ? 'medium' : 'bad');
-            peakSpeedEl.className = 'result-value ' + 
-                (peakSpeed > 75 ? 'good' : peakSpeed > 40 ? 'medium' : 'bad');
-            
-            result.style.display = 'block';
+            // Aguardar um pouco para coletar últimos dados
+            setTimeout(() => {
+                activeConns.style.display = 'none';
+                
+                // Calcular médias
+                const avgSpeed = stressTestData.speedHistory.length > 0 ? 
+                    stressTestData.speedHistory.reduce((a, b) => a + b, 0) / stressTestData.speedHistory.length : 0;
+                const peakSpeed = stressTestData.peakSpeed || Math.max(...stressTestData.speedHistory, 0);
+                const totalMB = stressTestData.totalBytes / 1024 / 1024;
+                
+                // Mostrar resultados
+                const avgSpeedEl = document.getElementById('avgSpeed');
+                const peakSpeedEl = document.getElementById('peakSpeed');
+                const totalDataEl = document.getElementById('totalData');
+                
+                avgSpeedEl.textContent = `${avgSpeed.toFixed(2)} Mbps`;
+                peakSpeedEl.textContent = `${peakSpeed.toFixed(2)} Mbps`;
+                totalDataEl.textContent = `${totalMB.toFixed(2)} MB`;
+                
+                // Colorir resultados
+                avgSpeedEl.className = 'result-value ' + 
+                    (avgSpeed > 50 ? 'good' : avgSpeed > 25 ? 'medium' : 'bad');
+                peakSpeedEl.className = 'result-value ' + 
+                    (peakSpeed > 75 ? 'good' : peakSpeed > 40 ? 'medium' : 'bad');
+                
+                result.style.display = 'block';
+            }, 500);
         }
     </script>
 </body>
