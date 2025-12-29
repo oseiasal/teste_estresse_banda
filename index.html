@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Banda</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .test-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        button.stop {
+            background: #e74c3c;
+        }
+        
+        button.stop:hover {
+            background: #c0392b;
+        }
+        
+        .result {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .result-value {
+            color: #333;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .result-value.good {
+            color: #27ae60;
+        }
+        
+        .result-value.medium {
+            color: #f39c12;
+        }
+        
+        .result-value.bad {
+            color: #e74c3c;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .status {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .stress-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .active-connections {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .connection-item {
+            padding: 8px 0;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Teste e Estresse de Banda</h1>
+        <p class="subtitle">Teste sua velocidade e estresse sua conexão com múltiplos downloads</p>
+        
+        <div class="test-section">
+            <h2>📊 Teste de Velocidade Simples</h2>
+            <div class="controls">
+                <button onclick="startSpeedTest()" id="speedTestBtn">Iniciar Teste</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="speedProgress"></div>
+            </div>
+            <div class="status" id="speedStatus">Clique em "Iniciar Teste" para começar</div>
+            <div class="result" id="speedResult" style="display:none;">
+                <div class="result-item">
+                    <span class="result-label">Download</span>
+                    <span class="result-value" id="downloadSpeed">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Latência</span>
+                    <span class="result-value" id="latency">--</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>💪 Teste de Estresse</h2>
+            <div class="stress-controls">
+                <div>
+                    <label for="connections">Conexões Simultâneas:</label>
+                    <input type="number" id="connections" min="1" max="10" value="3">
+                </div>
+                <div>
+                    <label for="duration">Duração (segundos):</label>
+                    <input type="number" id="duration" min="5" max="120" value="20">
+                </div>
+            </div>
+            <div class="controls">
+                <button onclick="startStressTest()" id="stressBtn">Iniciar Estresse</button>
+                <button onclick="stopStressTest()" id="stopStressBtn" class="stop" style="display:none;">Parar Teste</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="stressProgress"></div>
+            </div>
+            <div class="status" id="stressStatus">Configure e clique em "Iniciar Estresse"</div>
+            <div class="result" id="stressResult" style="display:none;">
+                <div class="result-item">
+                    <span class="result-label">Velocidade Média</span>
+                    <span class="result-value" id="avgSpeed">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Velocidade Pico</span>
+                    <span class="result-value" id="peakSpeed">--</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Total Transferido</span>
+                    <span class="result-value" id="totalData">--</span>
+                </div>
+            </div>
+            <div class="active-connections" id="activeConnections" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let stressTestRunning = false;
+        let stressTestData = {
+            speeds: [],
+            totalBytes: 0,
+            peakSpeed: 0
+        };
+        
+        async function startSpeedTest() {
+            const btn = document.getElementById('speedTestBtn');
+            const progress = document.getElementById('speedProgress');
+            const status = document.getElementById('speedStatus');
+            const result = document.getElementById('speedResult');
+            
+            btn.disabled = true;
+            result.style.display = 'none';
+            progress.style.width = '0%';
+            status.textContent = 'Medindo latência...';
+            
+            try {
+                // Teste de latência
+                const latencyStart = performance.now();
+                try {
+                    await Promise.race([
+                        fetch('https://www.cloudflare.com/cdn-cgi/trace', { cache: 'no-cache' }),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+                    ]);
+                } catch (e) {}
+                
+                const latency = Math.round(performance.now() - latencyStart);
+                
+                progress.style.width = '30%';
+                status.textContent = 'Medindo velocidade de download...';
+                
+                // Teste de download
+                const testSize = 5 * 1024 * 1024; // 5MB
+                const url = `https://speed.cloudflare.com/__down?bytes=${testSize}`;
+                
+                const start = performance.now();
+                const response = await Promise.race([
+                    fetch(url),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000))
+                ]);
+                const blob = await response.blob();
+                
+                const duration = (performance.now() - start) / 1000;
+                const speedMbps = (testSize * 8) / (duration * 1000000);
+                
+                progress.style.width = '100%';
+                status.textContent = 'Teste concluído!';
+                
+                // Mostrar resultados
+                const downloadSpeedEl = document.getElementById('downloadSpeed');
+                const latencyEl = document.getElementById('latency');
+                
+                downloadSpeedEl.textContent = `${speedMbps.toFixed(2)} Mbps`;
+                latencyEl.textContent = `${latency} ms`;
+                
+                // Colorir baseado na qualidade
+                downloadSpeedEl.className = 'result-value ' + 
+                    (speedMbps > 50 ? 'good' : speedMbps > 25 ? 'medium' : 'bad');
+                latencyEl.className = 'result-value ' + 
+                    (latency < 50 ? 'good' : latency < 100 ? 'medium' : 'bad');
+                
+                result.style.display = 'block';
+                
+            } catch (error) {
+                status.textContent = 'Erro no teste. Tente novamente.';
+                console.error('Erro:', error);
+            }
+            
+            btn.disabled = false;
+        }
+        
+        async function startStressTest() {
+            const connections = parseInt(document.getElementById('connections').value);
+            const duration = parseInt(document.getElementById('duration').value);
+            const btn = document.getElementById('stressBtn');
+            const stopBtn = document.getElementById('stopStressBtn');
+            const progress = document.getElementById('stressProgress');
+            const status = document.getElementById('stressStatus');
+            const result = document.getElementById('stressResult');
+            const activeConns = document.getElementById('activeConnections');
+            
+            stressTestRunning = true;
+            stressTestData = {
+                speeds: [],
+                totalBytes: 0,
+                peakSpeed: 0
+            };
+            
+            btn.style.display = 'none';
+            stopBtn.style.display = 'block';
+            result.style.display = 'none';
+            activeConns.style.display = 'block';
+            activeConns.innerHTML = '';
+            progress.style.width = '0%';
+            
+            const startTime = Date.now();
+            const endTime = startTime + (duration * 1000);
+            
+            // Criar múltiplas conexões
+            const downloads = [];
+            for (let i = 0; i < connections; i++) {
+                downloads.push(downloadStream(i, activeConns));
+            }
+            
+            // Atualizar progresso
+            const progressInterval = setInterval(() => {
+                if (!stressTestRunning) {
+                    clearInterval(progressInterval);
+                    return;
+                }
+                
+                const elapsed = Date.now() - startTime;
+                const progressPercent = Math.min((elapsed / (duration * 1000)) * 100, 100);
+                progress.style.width = `${progressPercent}%`;
+                
+                const currentSpeed = stressTestData.speeds.reduce((a, b) => a + b, 0);
+                
+                status.textContent = `Teste em andamento... ${currentSpeed.toFixed(2)} Mbps | ${(stressTestData.totalBytes / 1024 / 1024).toFixed(2)} MB transferidos`;
+                
+                if (elapsed >= duration * 1000) {
+                    stopStressTest();
+                }
+            }, 200);
+            
+            // Aguardar duração
+            await new Promise(resolve => setTimeout(resolve, duration * 1000));
+            
+            if (stressTestRunning) {
+                stopStressTest();
+            }
+        }
+        
+        async function downloadStream(id, container) {
+            const connDiv = document.createElement('div');
+            connDiv.className = 'connection-item';
+            connDiv.id = `conn-${id}`;
+            container.appendChild(connDiv);
+            
+            let connectionSpeed = 0;
+            let speedSamples = [];
+            
+            while (stressTestRunning) {
+                try {
+                    const size = 5 * 1024 * 1024; // 5MB por requisição
+                    const url = `https://speed.cloudflare.com/__down?bytes=${size}`;
+                    
+                    const start = performance.now();
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000);
+                    
+                    const response = await fetch(url, { signal: controller.signal });
+                    const reader = response.body.getReader();
+                    let receivedBytes = 0;
+                    
+                    while (stressTestRunning) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        
+                        receivedBytes += value.length;
+                        stressTestData.totalBytes += value.length;
+                        
+                        const duration = (performance.now() - start) / 1000;
+                        if (duration > 0) {
+                            const speedMbps = (receivedBytes * 8) / (duration * 1000000);
+                            connectionSpeed = speedMbps;
+                            speedSamples.push(speedMbps);
+                            
+                            // Atualizar velocidade desta conexão
+                            stressTestData.speeds[id] = speedMbps;
+                            
+                            // Atualizar pico
+                            const totalSpeed = stressTestData.speeds.reduce((a, b) => a + b, 0);
+                            if (totalSpeed > stressTestData.peakSpeed) {
+                                stressTestData.peakSpeed = totalSpeed;
+                            }
+                            
+                            connDiv.textContent = `Conexão ${id + 1}: ${speedMbps.toFixed(2)} Mbps`;
+                        }
+                    }
+                    
+                    clearTimeout(timeoutId);
+                    
+                } catch (e) {
+                    if (stressTestRunning) {
+                        console.log(`Reconectando conexão ${id}...`);
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                    }
+                }
+            }
+            
+            connDiv.remove();
+        }
+        
+        function stopStressTest() {
+            if (!stressTestRunning) return;
+            
+            stressTestRunning = false;
+            
+            const btn = document.getElementById('stressBtn');
+            const stopBtn = document.getElementById('stopStressBtn');
+            const status = document.getElementById('stressStatus');
+            const progress = document.getElementById('stressProgress');
+            const result = document.getElementById('stressResult');
+            const activeConns = document.getElementById('activeConnections');
+            
+            btn.style.display = 'block';
+            stopBtn.style.display = 'none';
+            activeConns.style.display = 'none';
+            progress.style.width = '100%';
+            status.textContent = 'Teste finalizado!';
+            
+            // Calcular médias
+            const avgSpeed = stressTestData.speeds.reduce((a, b) => a + b, 0);
+            const peakSpeed = stressTestData.peakSpeed;
+            const totalMB = stressTestData.totalBytes / 1024 / 1024;
+            
+            // Mostrar resultados
+            const avgSpeedEl = document.getElementById('avgSpeed');
+            const peakSpeedEl = document.getElementById('peakSpeed');
+            const totalDataEl = document.getElementById('totalData');
+            
+            avgSpeedEl.textContent = `${avgSpeed.toFixed(2)} Mbps`;
+            peakSpeedEl.textContent = `${peakSpeed.toFixed(2)} Mbps`;
+            totalDataEl.textContent = `${totalMB.toFixed(2)} MB`;
+            
+            // Colorir resultados
+            avgSpeedEl.className = 'result-value ' + 
+                (avgSpeed > 50 ? 'good' : avgSpeed > 25 ? 'medium' : 'bad');
+            peakSpeedEl.className = 'result-value ' + 
+                (peakSpeed > 75 ? 'good' : peakSpeed > 40 ? 'medium' : 'bad');
+            
+            result.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
